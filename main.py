@@ -86,23 +86,21 @@ def calculate(reactants, products, counts):
 
 
 def counts_at_step(before, changes, step):
+    """step번 반응한 뒤의 개수 목록: 처음 개수 + 변화량 × step"""
     counts = []
     for i in range(len(before)):
-        count = before[i] + changes[i] * step
-        counts.append(count)
+        counts.append(before[i] + changes[i] * step)
     return counts
 
 
 # ── 4. 화면에 보여주기 ─────────────────────────────
 
 def display_formula(formula):
-    # 화면에서만 H2O를 H₂O처럼 표시합니다.
-    digits = "0123456789"
-    subscripts = "₀₁₂₃₄₅₆₇₈₉"
+    """화면용으로 화학식의 숫자를 아래첨자로 바꾼다. (H2O → H₂O)"""
     result = ""
     for letter in formula:
-        if letter in digits:
-            result += subscripts[int(letter)]
+        if letter.isdigit():
+            result += "₀₁₂₃₄₅₆₇₈₉"[int(letter)]
         else:
             result += letter
     return result
@@ -123,19 +121,16 @@ def show_equation(reaction, reactants, products):
     st.caption(reaction[2] + " · " + reaction[3])
 
 
-def show_result(reactants, products, final):
-    amounts = []
+def show_result(reactants, products, after):
+    """'최대 생성량'과 '남은 반응물' 문장을 보여준다."""
+    made = []
     for i in range(len(products)):
-        formula = products[i][0]
-        # 최종 개수 목록에는 반응물 다음에 생성물이 들어 있습니다.
-        count = final[len(reactants) + i]
-        amounts.append(f"{formula} {count}개")
-    st.html('<h2 class="reaction-result">최대 생성량 · ' + escape(", ".join(amounts)) + '</h2>')
-    remaining = []
+        made.append(f"{products[i][0]} {after[len(reactants) + i]}개")  # after는 반응물 다음에 생성물
+    left = []
     for i in range(len(reactants)):
-        formula = reactants[i][0]
-        remaining.append(f"{formula} {final[i]}개")
-    st.write("남은 반응물 · " + ", ".join(remaining))
+        left.append(f"{reactants[i][0]} {after[i]}개")
+    st.html('<h2 class="reaction-result">최대 생성량 · ' + escape(", ".join(made)) + "</h2>")
+    st.write("남은 반응물 · " + ", ".join(left))
 
 
 def show_molecules(substances, before, after):
