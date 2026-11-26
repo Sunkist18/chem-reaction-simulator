@@ -3,6 +3,9 @@ import base64
 from html import escape
 from pathlib import Path
 
+MAX_COUNT = 100  # 입력할 수 있는 최대 분자 수 = 물질마다 그리는 최대 그림 수
+
+
 def read_reactions():
     """
     반응 정보 파일을 읽고 사용할 수 있는 반응 목록을 반환합니다.
@@ -143,12 +146,7 @@ def show_history_table(substances, before, changes, steps):
     for substance in substances:
         table += substance[0] + "|"
     table += "\n" + "| --- " * (1 + len(substances)) + "|\n"
-    first = 0
-    if steps >= 100:
-        page = st.number_input("단계 표 페이지", 1, steps // 100 + 1)
-        first = (page - 1) * 100
-    last_step = min(first + 99, steps)
-    for step in range(first, last_step + 1):
+    for step in range(steps + 1):
         table += f"| {step} |"
         for count in counts_at_step(before, changes, step):
             table += f" {count} |"
@@ -157,12 +155,6 @@ def show_history_table(substances, before, changes, steps):
 
 
 def show_molecules(substances, before, after):
-    # 개수가 많을 때도 한 그림이 한 분자를 나타내도록 페이지를 나눕니다.
-    start = 0
-    largest = max(before + after)
-    if largest > 100:
-        page = st.number_input("물질별 모형 페이지 (100개씩)", 1, (largest + 99) // 100)
-        start = (page - 1) * 100
     panel = '<div class="molecule-comparison"><h3>반응 전</h3><h3>반응 후</h3>'
     for i in range(len(substances)):
         formula = substances[i][0]
@@ -172,14 +164,11 @@ def show_molecules(substances, before, after):
         data = base64.b64encode(image_bytes).decode("ascii")
         icon = f'<img src="data:image/svg+xml;base64,{data}" alt="">'
         for count in (before[i], after[i]):
-            visible = count - start
-            if visible < 0:
-                visible = 0
-            elif visible > 100:
-                visible = 100
             panel += f'<div class="species"><b>{escape(formula)} · {count}개</b>'
-            panel += '<div class="particles">' + icon * visible + '</div></div>'
+            panel += '<div class="particles">' + icon * min(count, MAX_COUNT) + '</div></div>'
     st.html(panel + '</div>')
+    if max(before + after) > MAX_COUNT:
+        st.caption(f"그림은 물질마다 {MAX_COUNT}개까지만 표시합니다. 정확한 수는 표를 보세요.")
 
 
 def show_change_table(reactants, products, initial, final):
@@ -274,6 +263,7 @@ def show_screen():
         count = columns[i % 2].number_input(
             formula + " 분자 수",
             min_value=0,
+            max_value=MAX_COUNT,
             value=0,
             step=1
         )
